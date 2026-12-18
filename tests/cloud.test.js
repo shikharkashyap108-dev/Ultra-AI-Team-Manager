@@ -71,6 +71,6 @@ test("backup import downloads a safety export before replacing local workspace",
   const importEnd = app.indexOf("async function addFiles", importStart);
   const importBody = app.slice(importStart, importEnd);
   assert.ok(importStart >= 0 && importEnd > importStart);
-  assert.match(importBody, /await exportBackup\\(\\)/);
+  assert.ok(importBody.includes("await exportBackup()"));
   assert.ok(importBody.indexOf("await exportBackup()") < importBody.indexOf("state.projects=data.projects"));
 });
