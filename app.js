@@ -222,7 +222,7 @@ async function handleCloudAction(action,button){
   }
   if(action==="clear-config"){
    if(!confirm("Clear this device's Supabase connection settings? Local projects and backups will remain."))return;
-   const {clearCloudConfig}=await import("./cloud.js");clearCloudConfig();await refreshCloudStatus("Cloud connection cleared on this device.");return;
+   try{await cloudSignOut()}catch{}const {clearCloudConfig}=await import("./cloud.js");clearCloudConfig();await refreshCloudStatus("Cloud connection cleared on this device.");return;
   }
   if(action==="signup"){
    if(password.length<8)throw new Error("Use a password with at least 8 characters.");
