@@ -74,3 +74,24 @@ test("backup import downloads a safety export before replacing local workspace",
   assert.ok(importBody.includes("await exportBackup()"));
   assert.ok(importBody.indexOf("await exportBackup()") < importBody.indexOf("state.projects=data.projects"));
 });
+
+test("opening a worker chat validates HTTPS and records the last-opened timestamp", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  const actionStart = app.indexOf('case"open-worker-chat"');
+  const actionEnd = app.indexOf('case"worker-prompt"', actionStart);
+  const action = app.slice(actionStart, actionEnd);
+  assert.ok(actionStart >= 0 && actionEnd > actionStart);
+  assert.match(action, /new URL\(w\.chatUrl\)/);
+  assert.match(action, /url\.protocol!=="https:"/);
+  assert.match(action, /target="_blank"/);
+  assert.match(action, /lastOpenedAt:Date\.now\(\)/);
+  assert.match(action, /await persist\(\)/);
+});
+
+test("worker sign-in context is a reminder and does not claim automatic account switching", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  const guide = await readFile(new URL("../docs/FOUR_ACCOUNT_SETUP.md", import.meta.url), "utf8");
+  assert.match(app, /cannot switch the login session/i);
+  assert.match(guide, /does not identify which account is signed in/i);
+  assert.match(guide, /four separate supported login contexts/i);
+});
