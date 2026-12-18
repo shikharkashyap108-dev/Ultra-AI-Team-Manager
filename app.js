@@ -301,7 +301,10 @@ async function importBackup(file){
  try{
   const data=JSON.parse(await file.text());
   if(data.app!=="Ultra AI Team Manager")throw new Error("Not an Ultra AI Team Manager backup");
-  if(!confirm("Replace all current workspace data with this backup? Export the current data first if you need it."))return;
+  if(!confirm("Replace all current workspace data with this backup? A safety backup of the current workspace will be downloaded first."))return;
+  // Preserve the current workspace before any destructive restore. If backup export fails,
+  // stop the import rather than risking the only local copy.
+  await exportBackup();
   if(data.version>=2&&Array.isArray(data.projects)&&data.projects.length>0&&data.projectData&&typeof data.projectData==="object"&&Array.isArray(data.workers)&&data.projects.every(p=>p&&typeof p.id==="string"&&typeof p.name==="string")){
    state.projects=data.projects;state.projectData=data.projectData;state.workers=data.workers;
    state.currentProjectId=data.currentProjectId||state.projects.find(p=>!p.archived)?.id;
