@@ -1,7 +1,7 @@
 import {loadWorkspace,saveWorkspace,defaultWorkers,defaultProject} from "./db.js";
 const state={projects:[],currentProjectId:"",projectData:{},workers:defaultWorkers(),filter:"all",view:"home"};
 for(const key of ["tasks","memory","files","history"]){Object.defineProperty(state,key,{get(){const d=this.projectData[this.currentProjectId];return d?.[key]||(d?(d[key]=[]):[])},set(value){if(!this.projectData[this.currentProjectId])this.projectData[this.currentProjectId]={tasks:[],memory:[],files:[],history:[]};this.projectData[this.currentProjectId][key]=value}})}
-const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s); const $$=s=>Array.from(document.querySelectorAll(s));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const statusLabel=s=>({backlog:"Backlog",in_progress:"In progress",blocked:"Blocked",done:"Done"}[s]||s);
