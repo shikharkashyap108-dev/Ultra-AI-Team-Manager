@@ -47,6 +47,12 @@ test("browser app exposes email account and deliberate sync actions", async () =
   assert.match(app, /dueDate:fd.get\("dueDate"\)/);
   assert.match(app, /save-response/);
   assert.match(html, /data-action="settings"/);
+  assert.match(html, /worker-summary/);
+  assert.match(html, /configure-next-worker/);
+  assert.match(html, /different browser\/app context/);
+  assert.match(app, /sessionLabel/);
+  assert.match(app, /copy-worker-chat-url/);
+  assert.match(app, /lastOpenedAt/);
 });
 
 test("default AI workers are manual Claude profiles with empty chat URLs", () => {
@@ -54,5 +60,7 @@ test("default AI workers are manual Claude profiles with empty chat URLs", () =>
   assert.equal(workers.length, 4);
   assert.ok(workers.every(worker => worker.provider === "Claude"));
   assert.ok(workers.every(worker => worker.chatUrl === ""));
+  assert.ok(workers.every(worker => worker.sessionLabel === ""));
+  assert.ok(workers.every(worker => worker.lastOpenedAt === null));
   assert.deepEqual(workers.map(worker => worker.role), ["Planner", "Developer", "Reviewer", "Finisher"]);
 });
