@@ -2,12 +2,12 @@
 
 Mobile-first, offline-first workspace for coordinating AI-assisted tasks and manually handing work between separate AI chats.
 
-## Current V3 features
+## Current V4 features
 - Multiple project workspaces with project switch, rename and archive/restore.
 - Separate task boards, memory, local files and handover history per project.
 - Handover history with reusable prompt snapshots and manual returned-status tracking.
 - Task board: backlog, in progress, blocked, done.
-- Four configurable AI worker profiles (default Claude Account 1–4).
+- Four configurable AI worker profiles (default Claude Account 1–4), provider choice, HTTPS chat URL and Open chat action.
 - Handover prompt builder with selectable project memory, due date and project-file name context.
 - Save returned AI response summaries inside handover history.
 - Task search, sorting by update/due date/priority, due dates and delete controls.
@@ -15,10 +15,10 @@ Mobile-first, offline-first workspace for coordinating AI-assisted tasks and man
 - Project memory notes.
 - Local file cabinet using browser storage.
 - JSON export/import backup with input validation.
-- Supabase email/password account UI, password reset and sign-out.
+- Supabase email/password account UI, password reset/update and sign-out.
 - Manual cloud workspace sync with row-level ownership policies and revision conflict protection (requires owner setup).
 - Responsive PWA with network-first updates and offline cache fallback.
-- JavaScript and PWA manifest checks in the Pages deployment workflow.
+- JavaScript and PWA manifest checks plus 7 Node tests in the Pages deployment workflow.
 - No analytics. Supabase JS is loaded on demand only when account/cloud features are used.
 
 ## Account and Cloud Sync status
