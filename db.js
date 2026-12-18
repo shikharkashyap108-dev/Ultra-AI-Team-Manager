@@ -3,7 +3,7 @@ function openDB(){return new Promise((resolve,reject)=>{if(!("indexedDB"in windo
 export async function loadRecord(key,fallback){try{const db=await openDB();return await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readonly"),req=tx.objectStore(STORE).get(key);req.onsuccess=()=>resolve(req.result===undefined?readLocal(key,fallback):req.result);req.onerror=()=>reject(req.error)})}catch{return readLocal(key,fallback)}}
 function readLocal(key,fallback){try{const value=localStorage.getItem("uwtm:"+key);return value===null?fallback:JSON.parse(value)}catch{return fallback}}
 export async function saveRecord(key,value){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});return true}catch(error){try{localStorage.setItem("uwtm:"+key,JSON.stringify(value));return true}catch{return false}}}
-export function defaultWorkers(){return [1,2,3,4].map(n=>({id:"worker-"+n,name:"Claude Account "+n,role:["Planner","Developer","Reviewer","Finisher"][n-1],notes:"Manual AI chat slot"}))}
+export function defaultWorkers(){return [1,2,3,4].map(n=>({id:"worker-"+n,name:"Claude Account "+n,role:["Planner","Developer","Reviewer","Finisher"][n-1],provider:"Claude",chatUrl:"",notes:"Manual AI chat slot"}))}
 export function defaultProject(){return {id:"project-default",name:"My First Project",description:"Your main workspace",created:Date.now(),archived:false}}
 export async function loadWorkspace(){
  const saved=await loadRecord("workspace",null);
