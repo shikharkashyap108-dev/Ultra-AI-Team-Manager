@@ -56,9 +56,9 @@ export async function getCloudClient(){
 
 export async function getCloudUser(){
   const client=await getCloudClient();
-  const {data,error}=await client.auth.getUser();
-  if(error && error.name!=="AuthSessionMissingError") throw error;
-  return data?.user || null;
+  const {data,error}=await client.auth.getSession();
+  if(error) throw error;
+  return data?.session?.user || null;
 }
 
 export async function signUp(email,password,redirectTo){
@@ -107,4 +107,9 @@ export async function writeRemoteWorkspace(payload,expectedRevision){
   const row=Array.isArray(data)?data[0]:data;
   if(!row) return null;
   return row;
+}
+
+export async function updatePassword(password){
+  const client=await getCloudClient();
+  return client.auth.updateUser({password});
 }
