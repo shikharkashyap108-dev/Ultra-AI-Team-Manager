@@ -1,4 +1,4 @@
-const CACHE_NAME = "uwtm-shell-v5";
+const CACHE_NAME = "uwtm-shell-v5-1";
 const APP_SHELL = [
   "./",
   "./index.html",
