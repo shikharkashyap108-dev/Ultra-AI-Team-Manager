@@ -3,7 +3,10 @@
 Mobile-first, offline-first workspace for coordinating AI-assisted tasks and manually handing work between separate AI chats.
 
 ## Current V2 features
-- Multiple project workspaces with project switch, rename and archive/restore.\n- Separate task boards, memory, local files and handover history per project.\n- Handover history with reusable prompt snapshots and manual returned-status tracking.\n- Task board: backlog, in progress, blocked, done.
+- Multiple project workspaces with project switch, rename and archive/restore.
+- Separate task boards, memory, local files and handover history per project.
+- Handover history with reusable prompt snapshots and manual returned-status tracking.
+- Task board: backlog, in progress, blocked, done.
 - Four configurable AI worker profiles (default Claude Account 1–4).
 - Handover prompt generator with task details and selected project memory.
 - Project memory notes.
@@ -12,7 +15,10 @@ Mobile-first, offline-first workspace for coordinating AI-assisted tasks and man
 - Responsive PWA with offline app shell.
 - No analytics or third-party runtime dependencies.
 
-## Cloud Sync status\nCloud Sync is a design only and is not enabled. Read [Cloud Sync Architecture](docs/CLOUD_SYNC_ARCHITECTURE.md) for the proposed backend, data model, security rules and rollout gates. V2 remains local-first; GitHub Pages does not synchronize private app data across devices.\n\n## Important boundaries
+## Cloud Sync status
+Cloud Sync is a design only and is not enabled. Read [Cloud Sync Architecture](docs/CLOUD_SYNC_ARCHITECTURE.md) for the proposed backend, data model, security rules and rollout gates. V2 remains local-first; GitHub Pages does not synchronize private app data across devices.
+
+## Important boundaries
 This app does not sign into Claude, read AI chat histories, call AI models, switch accounts, share usage quotas, or bypass provider limits. Workers are labels for chats that the user operates manually. GitHub Pages hosts only the static app; it does not sync private data across devices.
 
 ## Run and deploy
@@ -21,13 +27,15 @@ Open `index.html` in a browser. For PWA features, use HTTPS or localhost. To dep
 Expected URL: https://shikharkashyap108-dev.github.io/Ultra-AI-Team-Manager/
 
 ## Privacy and storage
-Tasks, notes, worker settings and attached files are stored locally in the browser (IndexedDB, with a basic localStorage fallback). Attachments are not uploaded to GitHub. Export backups regularly and keep a copy outside the device. Do not save passwords, API keys, tokens or sensitive personal data.
+Projects, tasks, notes, worker settings, handover history and attached files are stored locally in the browser (IndexedDB, with a basic localStorage fallback). Attachments are not uploaded to GitHub. Export backups regularly and keep a copy outside the device. Do not save passwords, API keys, tokens or sensitive personal data.
 
 ## Structure
 - `index.html` — app shell
 - `styles.css` — responsive UI
 - `app.js` — task, worker, memory and UI logic
-- `db.js` — IndexedDB/localStorage persistence and V1 migration\n- `docs/CLOUD_SYNC_ARCHITECTURE.md` — future secure sync design\n- `docs/V1_TO_V2_MIGRATION.md` — local data migration notes
+- `db.js` — IndexedDB/localStorage persistence and V1 migration
+- `docs/CLOUD_SYNC_ARCHITECTURE.md` — future secure sync design
+- `docs/V1_TO_V2_MIGRATION.md` — local data migration notes
 - `manifest.webmanifest` — install metadata
 - `sw.js` — offline cache
 - `.github/workflows/pages.yml` — Pages deployment
