@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { validateCloudConfig } from "../cloud.js";
+import { defaultWorkers } from "../db.js";
 
 test("accepts a valid HTTPS Supabase URL and publishable key", () => {
   assert.equal(validateCloudConfig("https://sample-project.supabase.co", "sb_publishable_example"), null);
@@ -40,4 +41,12 @@ test("browser app exposes email account and deliberate sync actions", async () =
   assert.match(app, /restoreCloudToDevice/);
   assert.match(app, /uploadLocalToCloud/);
   assert.match(html, /data-action="settings"/);
+});
+
+test("default AI workers are manual Claude profiles with empty chat URLs", () => {
+  const workers = defaultWorkers();
+  assert.equal(workers.length, 4);
+  assert.ok(workers.every(worker => worker.provider === "Claude"));
+  assert.ok(workers.every(worker => worker.chatUrl === ""));
+  assert.deepEqual(workers.map(worker => worker.role), ["Planner", "Developer", "Reviewer", "Finisher"]);
 });
