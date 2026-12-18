@@ -45,28 +45,53 @@ function workerOptions(selected){return state.workers.map(w=>'<option value="'+w
 function taskForm(t={}){openModal(t.id?"Edit task":"New task","TASK DETAILS",'<form id="task-form"><div class="field"><label for="task-title">Task title *</label><input id="task-title" name="title" required maxlength="120" value="'+esc(t.title||"")+'" placeholder="What needs to be done?"></div><div class="field"><label for="task-desc">Description and expected result</label><textarea id="task-desc" name="description" placeholder="Add requirements, constraints and definition of done">'+esc(t.description||"")+'</textarea></div><div class="field"><label>Assigned AI worker</label><select name="workerId"><option value="">Unassigned</option>'+workerOptions(t.workerId)+'</select></div><div class="field"><label>Status</label><select name="status">'+["backlog","in_progress","blocked","done"].map(s=>'<option value="'+s+'" '+((t.status||"backlog")===s?"selected":"")+'>'+statusLabel(s)+'</option>').join("")+'</select></div><div class="field"><label>Priority</label><select name="priority">'+["Low","Normal","High","Urgent"].map(s=>'<option '+((t.priority||"Normal")===s?"selected":"")+'>'+s+'</option>').join("")+'</select></div><div class="field"><label>Due date (optional)</label><input name="dueDate" type="date" value="'+esc(t.dueDate||"")+'></div><div class="form-actions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="primary" type="submit">Save task</button></div></form>');$("#task-form").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),now=Date.now(),obj={id:t.id||uid(),title:fd.get("title").trim(),description:fd.get("description").trim(),workerId:fd.get("workerId"),status:fd.get("status"),priority:fd.get("priority"),dueDate:fd.get("dueDate"),updated:now,created:t.created||now};if(t.id)state.tasks=state.tasks.map(x=>x.id===t.id?obj:x);else state.tasks.unshift(obj);await persist();closeModal();render();toast("Task saved")}}
 function memoryForm(m={}){openModal(m.id?"Edit memory":"Add memory","PROJECT CONTEXT",'<form id="memory-form"><div class="field"><label>Title *</label><input name="title" required maxlength="100" value="'+esc(m.title||"")+'" placeholder="e.g. Target platform"></div><div class="field"><label>Category</label><select name="category">'+["Goal","Decision","Technical","Constraint","Instruction","General"].map(c=>'<option '+((m.category||"General")===c?"selected":"")+'>'+c+'</option>').join("")+'</select></div><div class="field"><label>Note *</label><textarea name="body" required placeholder="Write the important context...">'+esc(m.body||"")+'</textarea></div><div class="form-actions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="primary">Save note</button></div></form>');$("#memory-form").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),obj={id:m.id||uid(),title:fd.get("title").trim(),category:fd.get("category"),body:fd.get("body").trim(),updated:Date.now()};if(m.id)state.memory=state.memory.map(x=>x.id===m.id?obj:x);else state.memory.unshift(obj);await persist();closeModal();render();toast("Memory saved")}}
 function workerForm(w){openModal("Edit worker","AI WORKER PROFILE",'<form id="worker-form"><div class="field"><label>Display name</label><input name="name" required maxlength="50" value="'+esc(w.name)+'"></div><div class="field"><label>Role</label><input name="role" maxlength="60" value="'+esc(w.role||"")+'"></div><div class="field"><label>Instructions / specialty</label><textarea name="notes">'+esc(w.notes||"")+'</textarea></div><div class="form-actions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="primary">Save profile</button></div></form>');$("#worker-form").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);state.workers=state.workers.map(x=>x.id===w.id?{...x,name:fd.get("name").trim(),role:fd.get("role").trim(),notes:fd.get("notes").trim()}:x);await persist();closeModal();render();toast("Worker updated")}}
-function handover(t){const worker=state.workers.find(w=>w.id===t.workerId);const notes=state.memory.map(m=>"["+m.category+"] "+m.title+": "+m.body).join("\n\n");return `You are continuing a task inside the project "${activeProject().name}".
-PROJECT DESCRIPTION: ${activeProject().description||"Not specified"}
-
-WORKER: ${worker?.name||"AI assistant"} — ${worker?.role||"General"}
-TASK: ${t.title}
-STATUS: ${statusLabel(t.status)}
-PRIORITY: ${t.priority||"Normal"}
-
-TASK DESCRIPTION:
-${t.description||"No additional description supplied."}
-
-PROJECT MEMORY:
-${notes||"No saved project memory."}
-
-WORK RULES:
-1. First inspect the supplied files and current state. Do not assume unseen work is complete.
-2. Preserve existing project structure and working code; avoid replacing the project with a blank template.
-3. State what you have verified, what remains, and any blockers.
-4. Make changes in small, testable steps. Do not claim tests passed unless actually run.
-5. At the end, provide a concise handover: changed files, verification, remaining work, next action.
-
-Begin by summarizing your understanding and then proceed with the task.`}
+function buildHandover(t,memoryIds){
+ const worker=state.workers.find(w=>w.id===t.workerId);
+ const notes=state.memory.filter(m=>memoryIds.includes(m.id)).map(m=>"["+m.category+"] "+m.title+": "+m.body).join("\n\n");
+ const files=state.files.map(f=>"- "+f.name+" ("+formatBytes(f.size)+")").join("\n");
+ return [
+ "You are continuing a task inside the project \""+activeProject().name+"\".",
+ "PROJECT DESCRIPTION: "+(activeProject().description||"Not specified"),
+ "",
+ "WORKER: "+(worker?.name||"AI assistant")+" — "+(worker?.role||"General"),
+ "TASK: "+t.title,
+ "STATUS: "+statusLabel(t.status),
+ "PRIORITY: "+(t.priority||"Normal"),
+ "DUE DATE: "+(t.dueDate||"Not set"),
+ "",
+ "TASK DESCRIPTION:",
+ t.description||"No additional description supplied.",
+ "",
+ "SELECTED PROJECT MEMORY:",
+ notes||"No memory notes selected.",
+ "",
+ "PROJECT FILES AVAILABLE IN THE APP:",
+ files||"No files saved.",
+ "Note: File names are listed only. Attach the actual files manually in the receiving AI chat.",
+ "",
+ "WORK RULES:",
+ "1. Inspect the supplied files and current state before making changes.",
+ "2. Preserve existing project structure and working code; do not replace it with a blank template.",
+ "3. State what you verified, what remains and any blockers.",
+ "4. Make changes in small, testable steps. Do not claim tests passed unless run.",
+ "5. At the end, report changed files, verification, remaining work and next action.",
+ "6. Return a concise response summary so the project owner can save it in this history.",
+ "",
+ "Begin by summarizing your understanding and then proceed with the task."
+ ].join("\n");
+}
+function handoverDialog(t){
+ const boxes=state.memory.map(m=>'<label class="memory-check"><input type="checkbox" name="memoryIds" value="'+esc(m.id)+'" checked><span><b>'+esc(m.title)+'</b><small>'+esc(m.category||"General")+'</small></span></label>').join("");
+ openModal("Prepare handover","CHOOSE PROJECT CONTEXT",'<form id="handover-form"><p class="muted">Select only the memory notes this task needs. File names are listed in the prompt, but attach actual files manually in the AI chat.</p><div class="handover-memory">'+(boxes||'<p class="muted">No saved memory notes.</p>')+'</div><div class="field"><label for="handover-preview">Generated handover prompt</label><textarea id="handover-preview" rows="12" readonly></textarea></div><div class="form-actions"><button type="button" class="secondary" data-action="copy-handover-preview">Copy preview</button><button class="primary" type="submit">Save handover + copy</button></div></form>');
+ const update=()=>{$("#handover-preview").value=buildHandover(t,$$("#handover-form [name=memoryIds]:checked").map(x=>x.value))};
+ $("#handover-form").addEventListener("change",update);
+ $("#handover-form").onsubmit=async e=>{e.preventDefault();const memoryIds=$$("#handover-form [name=memoryIds]:checked").map(x=>x.value),prompt=buildHandover(t,memoryIds);state.history.unshift({id:uid(),taskId:t.id,taskTitle:t.title,workerId:t.workerId,prompt,memoryIds,created:Date.now(),returnedAt:null,responseSummary:""});await persist();await copyText(prompt);closeModal();render();toast("Handover saved and copied")};
+ update();
+}
+function responseForm(h){
+ openModal("Save AI response","HANDOVER RETURN",'<form id="response-form"><p class="muted">Paste the useful response from the receiving AI chat. It will stay in this project and be included in backups.</p><div class="field"><label for="response-summary">AI response / completion notes *</label><textarea id="response-summary" name="summary" required rows="9" maxlength="12000" placeholder="Paste the response, changed files, test results and remaining issues...">'+esc(h.responseSummary||"")+'</textarea></div><div class="form-actions"><button type="button" class="secondary" data-action="close">Cancel</button><button class="primary">Save response</button></div></form>');
+ $("#response-form").onsubmit=async e=>{e.preventDefault();h.responseSummary=new FormData(e.target).get("summary").trim();h.returnedAt=Date.now();await persist();closeModal();render();toast("AI response saved")};
+}
 async function copyText(text){try{await navigator.clipboard.writeText(text);toast("Copied to clipboard")}catch{const ta=document.createElement("textarea");ta.value=text;document.body.append(ta);ta.select();document.execCommand("copy");ta.remove();toast("Copied")}}
 function workerPrompt(w){copyText("You are "+w.name+", role: "+w.role+".\nProject: "+activeProject().name+".\nProject description: "+(activeProject().description||"Not specified")+"\nSpecialty and instructions: "+w.notes+"\nWork only on the task assigned in the handover. Inspect context before changing files, preserve existing work, verify changes, and report exact completion and blockers.")}
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
