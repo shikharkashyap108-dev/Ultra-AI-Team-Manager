@@ -1,4 +1,5 @@
 import {loadWorkspace,saveWorkspace,defaultWorkers,defaultProject} from "./db.js";
+import {readCloudConfig,saveCloudConfig,getCloudClient,getCloudUser,signUp as cloudSignUp,signIn as cloudSignIn,signOut as cloudSignOut,sendPasswordReset,readRemoteWorkspace,lastSyncedRevision,saveSyncedRevision,writeRemoteWorkspace} from "./cloud.js";
 const state={projects:[],currentProjectId:"",projectData:{},workers:defaultWorkers(),filter:"all",search:"",sort:"updated",view:"home"};
 for(const key of ["tasks","memory","files","history"]){Object.defineProperty(state,key,{get(){const d=this.projectData[this.currentProjectId];return d?.[key]||(d?(d[key]=[]):[])},set(value){if(!this.projectData[this.currentProjectId])this.projectData[this.currentProjectId]={tasks:[],memory:[],files:[],history:[]};this.projectData[this.currentProjectId][key]=value}})}
 const $=s=>document.querySelector(s); const $$=s=>Array.from(document.querySelectorAll(s));
@@ -100,19 +101,174 @@ async function copyText(text){try{await navigator.clipboard.writeText(text);toas
 function workerPrompt(w){copyText("You are "+w.name+", role: "+w.role+".\nProject: "+activeProject().name+".\nProject description: "+(activeProject().description||"Not specified")+"\nSpecialty and instructions: "+w.notes+"\nWork only on the task assigned in the handover. Inspect context before changing files, preserve existing work, verify changes, and report exact completion and blockers.")}
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function settings(){
- openModal("Settings & backup","DATA CONTROL",'<p class="muted">Backups include every project, tasks, notes, local files and handover responses. Export regularly, especially before changing phones.</p><div class="card-actions"><button class="primary" data-action="export">↓ Export full backup</button><button class="secondary" data-action="import">↑ Import backup</button><input type="file" id="backup-input" accept="application/json,.json" hidden></div><hr style="border-color:#34415a;margin:20px 0"><h3>Browser storage</h3><p class="muted" id="storage-info">Checking storage…</p><button type="button" class="secondary" data-action="request-persistence">Request safer local storage</button><hr style="border-color:#34415a;margin:20px 0"><p class="muted">This version stores data only in this browser. Cloud Sync and direct AI account connections are not enabled. Never save passwords, API keys or access tokens here.</p>');
+ const cfg=readCloudConfig();
+ const configUrl=cfg?.url||"", configKey=cfg?.key||"";
+ openModal("Account, Cloud Sync & Backup","ACCOUNT SETTINGS",'<h3>1. Connect your private cloud project</h3><p class="muted">Create a free Supabase project, run the SQL migration linked below, then paste its Project URL and publishable key here. Never paste a service-role or secret key.</p><form id="cloud-config-form"><div class="field"><label for="cloud-url">Supabase Project URL</label><input id="cloud-url" type="url" required placeholder="https://your-project.supabase.co" value="'+esc(configUrl)+'"></div><div class="field"><label for="cloud-publishable-key">Publishable key (or legacy anon key)</label><input id="cloud-publishable-key" type="password" required autocomplete="off" placeholder="sb_publishable_..." value="'+esc(configKey)+'"></div><div class="card-actions"><button class="primary" type="submit">Save cloud connection</button><button class="secondary" type="button" data-cloud-action="clear-config">Clear connection</button></div></form><div class="notice" id="cloud-status">Checking cloud connection…</div><hr style="border-color:#34415a;margin:20px 0"><h3>2. Create your app account / sign in</h3><p class="muted">Use an email and password for Ultra AI Team Manager. This is separate from Claude or other AI chat accounts.</p><div class="field"><label for="cloud-email">Email</label><input id="cloud-email" type="email" autocomplete="username" placeholder="you@example.com"></div><div class="field"><label for="cloud-password">Password</label><input id="cloud-password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div><div class="card-actions"><button class="primary" type="button" data-cloud-action="signup">Create account</button><button class="secondary" type="button" data-cloud-action="signin">Sign in</button><button class="secondary" type="button" data-cloud-action="reset-password">Reset password</button><button class="secondary" type="button" data-cloud-action="signout">Sign out</button></div><hr style="border-color:#34415a;margin:20px 0"><h3>3. Cloud workspace sync</h3><p class="muted">Sync stores projects, tasks, memory, workers and handover history. File bytes remain on this device in this release. First sync requires a deliberate choice so local data is not silently overwritten.</p><div class="card-actions"><button class="primary" type="button" data-cloud-action="sync">Sync now</button><button class="secondary" type="button" data-cloud-action="upload-local">Upload this device to cloud</button><button class="secondary" type="button" data-cloud-action="restore-cloud">Restore cloud to this device</button></div><p class="hint">If a revision conflict is detected, syncing stops rather than overwriting another device’s newer data. Make a backup before restoring.</p><hr style="border-color:#34415a;margin:20px 0"><h3>Local backup & storage</h3><p class="muted">Export regularly, especially before changing phones.</p><div class="card-actions"><button class="primary" data-action="export">↓ Export full backup</button><button class="secondary" data-action="import">↑ Import backup</button><input type="file" id="backup-input" accept="application/json,.json" hidden></div><p class="muted" id="storage-info">Checking browser storage…</p><button type="button" class="secondary" data-action="request-persistence">Request safer local storage</button><hr style="border-color:#34415a;margin:20px 0"><p class="muted">AI provider API connections are a separate phase. Provider secrets must stay on a trusted server/Edge Function, never in browser storage or GitHub source. Consumer chat accounts are not connected by entering their website passwords here.</p>');
  refreshStorageInfo();
+ refreshCloudStatus();
 }
-async function refreshStorageInfo(){
- const el=$("#storage-info");if(!el)return;
- if(!navigator.storage?.estimate){el.textContent="Storage details are not available in this browser.";return}
+async function refreshCloudStatus(message=""){
+ const el=$("#cloud-status");if(!el)return;
+ const cfg=readCloudConfig();
+ if(!cfg){el.textContent=message||"Not connected. Add Supabase Project URL and publishable key to enable account login.";return}
  try{
-  const estimate=await navigator.storage.estimate();
-  const used=estimate.usage||0,quota=estimate.quota||0;
-  const persistent=navigator.storage.persisted?await navigator.storage.persisted():false;
-  el.textContent="Used: "+formatBytes(used)+" · Estimated free: "+formatBytes(Math.max(0,quota-used))+" · Protection: "+(persistent?"Persistent":"Best effort")+". Browser data can still be removed from browser settings.";
- }catch{el.textContent="Could not read browser storage status."}
+  const user=await getCloudUser();
+  el.textContent=message||(user?"Signed in as "+user.email+". Cloud workspace is ready. Use Sync now or choose a first-sync direction.":"Cloud project configured. No app account is signed in yet.");
+ }catch(error){el.textContent=message||("Cloud connection not ready: "+error.message)}
 }
+function cloudPayload(){
+ const projectData={};
+ for(const [id,data] of Object.entries(state.projectData||{})){
+  projectData[id]={tasks:Array.isArray(data.tasks)?data.tasks:[],memory:Array.isArray(data.memory)?data.memory:[],history:Array.isArray(data.history)?data.history:[]};
+ }
+ return {schemaVersion:1,projects:state.projects,currentProjectId:state.currentProjectId,workers:state.workers,projectData};
+}
+function applyCloudPayload(payload){
+ if(!payload||payload.schemaVersion!==1||!Array.isArray(payload.projects)||!payload.projects.length||!payload.projectData||typeof payload.projectData!=="object"||!Array.isArray(payload.workers))
+  throw new Error("Cloud backup has an unsupported or invalid format.");
+ const localData=state.projectData;
+ const nextData={};
+ for(const p of payload.projects){
+  if(!p||typeof p.id!=="string"||typeof p.name!=="string")throw new Error("Cloud project data is invalid.");
+  const remote=payload.projectData[p.id]||{};
+  nextData[p.id]={tasks:Array.isArray(remote.tasks)?remote.tasks:[],memory:Array.isArray(remote.memory)?remote.memory:[],history:Array.isArray(remote.history)?remote.history:[],files:Array.isArray(localData[p.id]?.files)?localData[p.id].files:[]};
+ }
+ state.projects=payload.projects;
+ state.projectData=nextData;
+ state.workers=payload.workers;
+ state.currentProjectId=payload.currentProjectId;
+ if(!state.projects.some(p=>p.id===state.currentProjectId&&!p.archived))state.currentProjectId=state.projects.find(p=>!p.archived)?.id||state.projects[0].id;
+ ensureProjectData(state.currentProjectId);
+}
+async function requireCloudUser(){
+ const user=await getCloudUser();
+ if(!user)throw new Error("Sign in to your Ultra AI Team Manager account first.");
+ return user;
+}
+async function cloudSyncNow(){
+ const user=await requireCloudUser();
+ const remote=await readRemoteWorkspace(user.id);
+ const base=lastSyncedRevision(user.id);
+ if(!remote){
+  if(base!==null)throw new Error("Cloud workspace is missing. No automatic overwrite was attempted.");
+  const saved=await writeRemoteWorkspace(cloudPayload(),0);
+  if(!saved)throw new Error("Another device created a cloud workspace at the same time. Reload cloud status and resolve the first sync.");
+  saveSyncedRevision(user.id,saved.revision);
+  toast("First local workspace uploaded to cloud.");
+  await refreshCloudStatus("Cloud synced. Revision "+saved.revision+".");
+  return;
+ }
+ if(base===null){
+  await refreshCloudStatus("Cloud data already exists (revision "+remote.revision+"). Choose Restore cloud to this device or Upload this device to cloud. No data was overwritten.");
+  return;
+ }
+ if(remote.revision!==base){
+  await refreshCloudStatus("Sync paused: cloud revision changed from "+base+" to "+remote.revision+". Choose Restore or review/back up before uploading.");
+  return;
+ }
+ const saved=await writeRemoteWorkspace(cloudPayload(),remote.revision);
+ if(!saved)throw new Error("Revision conflict: another device changed the cloud workspace. Your local data is still safe.");
+ saveSyncedRevision(user.id,saved.revision);
+ await refreshCloudStatus("Sync complete. Cloud revision "+saved.revision+".");
+ toast("Cloud sync completed.");
+}
+async function uploadLocalToCloud(){
+ const user=await requireCloudUser();
+ const remote=await readRemoteWorkspace(user.id);
+ if(remote&&!confirm("This will replace the current cloud workspace (revision "+remote.revision+") with the data on this device. Continue only if this device has the version you want to keep."))return;
+ if(!remote&&!confirm("Upload this device's workspace as your first cloud backup?"))return;
+ const expected=remote?.revision||0;
+ const saved=await writeRemoteWorkspace(cloudPayload(),expected);
+ if(!saved)throw new Error("Cloud changed on another device. Upload stopped; refresh and resolve the conflict first.");
+ saveSyncedRevision(user.id,saved.revision);
+ await refreshCloudStatus("This device was uploaded. Cloud revision "+saved.revision+".");
+ toast("Local workspace uploaded to cloud.");
+}
+async function restoreCloudToDevice(){
+ const user=await requireCloudUser();
+ const remote=await readRemoteWorkspace(user.id);
+ if(!remote)throw new Error("No cloud workspace exists for this account yet.");
+ if(!confirm("Replace this device's projects, tasks, memory and handover history with cloud revision "+remote.revision+"? Local file attachments stay on this device. Export a backup first if you need the current local data."))return;
+ applyCloudPayload(remote.payload);
+ await persist();
+ saveSyncedRevision(user.id,remote.revision);
+ render();
+ await refreshCloudStatus("Cloud revision "+remote.revision+" restored to this device.");
+ toast("Cloud workspace restored.");
+}
+async function handleCloudAction(action,button){
+ const email=$("#cloud-email")?.value.trim()||"";
+ const password=$("#cloud-password")?.value||"";
+ try{
+  if(action==="save-config"){
+   const fd=new FormData($("#cloud-config-form"));
+   saveCloudConfig(fd.get("url"),fd.get("key"));
+   await refreshCloudStatus("Cloud project connection saved on this device.");
+   return;
+  }
+  if(action==="clear-config"){
+   if(!confirm("Clear this device's Supabase connection settings? Local projects and backups will remain."))return;
+   const {clearCloudConfig}=await import("./cloud.js");clearCloudConfig();await refreshCloudStatus("Cloud connection cleared on this device.");return;
+  }
+  if(action==="signup"){
+   if(password.length<8)throw new Error("Use a password with at least 8 characters.");
+   const {data,error}=await cloudSignUp(email,password,location.origin+location.pathname);
+   if(error)throw error;
+   $("#cloud-password").value="";
+   await refreshCloudStatus(data.session?"Account created and signed in.":"Account created. Check your email and confirm the address before signing in.");
+   toast(data.session?"Account created.":"Check your email to confirm the new account.");
+   return;
+  }
+  if(action==="signin"){
+   const {data,error}=await cloudSignIn(email,password);
+   if(error)throw error;
+   $("#cloud-password").value="";
+   await refreshCloudStatus("Signed in as "+data.user.email+". Choose sync or first-sync direction.");
+   toast("Signed in.");
+   return;
+  }
+  if(action==="signout"){
+   await cloudSignOut();
+   await refreshCloudStatus("Signed out. Local workspace remains available on this device.");
+   toast("Signed out. Local data was not deleted.");
+   return;
+  }
+  if(action==="reset-password"){
+   if(!email)throw new Error("Enter your account email first.");
+   const {error}=await sendPasswordReset(email,location.origin+location.pathname);
+   if(error)throw error;
+   toast("Password reset email requested. Check your inbox.");
+   return;
+  }
+  if(action==="sync"){await cloudSyncNow();return}
+  if(action==="upload-local"){await uploadLocalToCloud();return}
+  if(action==="restore-cloud"){await restoreCloudToDevice();return}
+ }catch(error){
+  console.error("Cloud action failed",error);
+  await refreshCloudStatus(error.message||"Cloud action failed.");
+  toast(error.message||"Cloud action failed.");
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+document.addEventListener("click",e=>{
+ const button=e.target.closest("[data-cloud-action]");
+ if(!button)return;
+ e.preventDefault();
+ if(button.dataset.cloudAction==="save-config"){
+  $("#cloud-config-form").requestSubmit();
+  return;
+ }
+ button.disabled=true;
+ handleCloudAction(button.dataset.cloudAction,button);
+});
+document.addEventListener("submit",e=>{
+ if(e.target.id!=="cloud-config-form")return;
+ e.preventDefault();
+ const button=e.target.querySelector('button[type="submit"]');
+ if(button)button.disabled=true;
+ handleCloudAction("save-config",button);
+});
 async function exportBackup(){const data={app:"Ultra AI Team Manager",version:3,exportedAt:new Date().toISOString(),projects:state.projects,currentProjectId:state.currentProjectId,workers:state.workers,projectData:state.projectData};download("ultra-ai-team-manager-backup.json",new Blob([JSON.stringify(data)],{type:"application/json"}));toast("All projects backed up")}
 async function importBackup(file){
  try{
