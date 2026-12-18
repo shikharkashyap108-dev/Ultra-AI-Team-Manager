@@ -30,3 +30,9 @@
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:850px){.task-tools{width:100%;flex-basis:100%}.filters{flex-wrap:wrap}}
 @media(max-width:620px){.task-tools{display:grid;grid-template-columns:1fr 1fr}.task-tools input{grid-column:1/-1;width:100%}.task-tools select{width:100%}.filters{gap:9px}}
+
+/* Account connection setup and narrow-screen header fit */
+@media(max-width:620px){
+ .project-switcher select{max-width:108px}
+ .project-switcher .mini-btn{min-width:29px;padding:6px 7px}
+}
