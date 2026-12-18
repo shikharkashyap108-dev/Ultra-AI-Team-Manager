@@ -36,3 +36,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .project-switcher select{max-width:108px}
  .project-switcher .mini-btn{min-width:29px;padding:6px 7px}
 }
+
+
+/* Four-account worker setup */
+.worker-card-top{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:12px}
+.worker-card-top .worker-avatar{margin:0}
+.worker-state{font-size:10px;font-weight:700;border-radius:20px;padding:5px 8px;white-space:nowrap}
+.worker-state.configured{background:#18352f;color:var(--green)}
+.worker-state.not-configured{background:#3a3021;color:var(--amber)}
+.worker-last-open{display:block;color:var(--muted);font-size:10px;margin:0 0 12px}
+.worker-setup-summary{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:16px 0 10px}
+.worker-progress-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.worker-progress-head b{font-size:13px}
+.worker-progress-head span{font-weight:800;color:var(--accent)}
+.worker-setup-action{margin:10px 0 15px}
+.worker-setup-action .primary{width:100%}
+@media(max-width:620px){.worker-card-top{align-items:flex-start}.worker-state{font-size:9px}}
