@@ -40,6 +40,12 @@ test("browser app exposes email account and deliberate sync actions", async () =
   assert.match(app, /cloudSignIn/);
   assert.match(app, /restoreCloudToDevice/);
   assert.match(app, /uploadLocalToCloud/);
+  assert.match(app, /data-action="open-worker-chat"/);
+  assert.match(app, /provider:fd.get\("provider"\)/);
+  assert.match(app, /chatUrl:url/);
+  assert.match(app, /task-search/);
+  assert.match(app, /dueDate:fd.get\("dueDate"\)/);
+  assert.match(app, /save-response/);
   assert.match(html, /data-action="settings"/);
 });
 
