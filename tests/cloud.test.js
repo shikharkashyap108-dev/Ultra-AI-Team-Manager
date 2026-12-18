@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { validateCloudConfig } from "../cloud.js";
+
+test("accepts a valid HTTPS Supabase URL and publishable key", () => {
+  assert.equal(validateCloudConfig("https://sample-project.supabase.co", "sb_publishable_example"), null);
+});
+
+test("rejects missing cloud credentials", () => {
+  assert.match(validateCloudConfig("https://sample-project.supabase.co", ""), /Enter both/);
+});
+
+test("rejects HTTP or URL paths", () => {
+  assert.match(validateCloudConfig("http://sample-project.supabase.co", "sb_publishable_example"), /HTTPS/);
+  assert.match(validateCloudConfig("https://sample-project.supabase.co/rest/v1", "sb_publishable_example"), /without a path/);
+});
+
+test("rejects Supabase secret and service-role keys", () => {
+  assert.match(validateCloudConfig("https://sample-project.supabase.co", "sb_secret_do_not_use"), /secret\/service-role/);
+  const payload = Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url");
+  assert.match(validateCloudConfig("https://sample-project.supabase.co", "header." + payload + ".signature"), /Service-role/);
+});
+
+test("cloud workspace table has row-level ownership controls", async () => {
+  const sql = await readFile(new URL("../supabase/migrations/202612180001_user_workspaces.sql", import.meta.url), "utf8");
+  assert.match(sql, /enable row level security/i);
+  assert.match(sql, /auth\.uid\(\).*user_id|user_id.*auth\.uid\(\)/is);
+  assert.match(sql, /grant execute on function public\.sync_my_workspace[\s\S]*to authenticated/i);
+  assert.match(sql, /revoke all on function public\.sync_my_workspace[\s\S]*from anon/i);
+  assert.match(sql, /where u\.user_id = auth\.uid\(\)[\s\S]*and u\.revision = p_expected_revision/i);
+  assert.doesNotMatch(sql, /grant\s+.*delete\s+on\s+public\.user_workspaces/i);
+});
+
+test("browser app exposes email account and deliberate sync actions", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(app, /cloudSignUp/);
+  assert.match(app, /cloudSignIn/);
+  assert.match(app, /restoreCloudToDevice/);
+  assert.match(app, /uploadLocalToCloud/);
+  assert.match(html, /data-action="settings"/);
+});
