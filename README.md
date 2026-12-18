@@ -2,7 +2,7 @@
 
 Mobile-first, offline-first workspace for coordinating AI-assisted tasks and manually handing work between separate AI chats.
 
-## Current V4 features
+## Current V5 features
 - Multiple project workspaces with project switch, rename and archive/restore.
 - Separate task boards, memory, local files and handover history per project.
 - Handover history with reusable prompt snapshots and manual returned-status tracking.
@@ -43,6 +43,7 @@ Projects, tasks, notes, worker settings, handover history and attached files are
 - `cloud.js` — Supabase Auth and revision-safe cloud client
 - `supabase/migrations/202612180001_user_workspaces.sql` — private per-user workspace table, RLS and sync RPC
 - `docs/SUPABASE_SETUP.md` — account and cloud setup instructions
+- `docs/FOUR_ACCOUNT_SETUP.md` — four separate AI chat sessions on one Android phone
 - `docs/CLOUD_SYNC_ARCHITECTURE.md` — cloud sync architecture and rollout gates
 - `docs/V1_TO_V2_MIGRATION.md` — local data migration notes
 - `manifest.webmanifest` — install metadata
