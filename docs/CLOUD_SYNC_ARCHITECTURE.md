@@ -1,6 +1,6 @@
 # Cloud Sync Architecture (Design Only)
 
-**Status: planned, not implemented.** The current application stores project data in the browser's IndexedDB with a localStorage fallback. It does not send tasks, notes, files or handover history to a server. This document defines a safe route to multi-device sync without placing privileged secrets in the mobile web app.
+**Status: first manual structured-data sync client implemented; owner backend setup required.** The app now contains Supabase email/password Auth, a revision-checked workspace sync client and an RLS-protected migration in `supabase/migrations/202612180001_user_workspaces.sql`. It is not active until the owner creates a Supabase project, runs the migration, configures Auth redirect URLs and enters the Project URL plus publishable key in Account & backup. Local file attachment bytes are not synchronized yet. Follow `docs/SUPABASE_SETUP.md`.
 
 ## Goals
 - Sync projects, tasks, memory notes, worker profiles and handover records across a user's devices.
@@ -11,7 +11,7 @@
 ## Proposed components
 1. **Static PWA frontend**: the current GitHub Pages app. It holds only public configuration and short-lived user session state.
 2. **Authentication provider**: email/password or passkey sign-in; server verifies identity and issues short-lived sessions.
-3. **Database API**: authenticated API for project metadata and structured records. PostgreSQL is a suitable relational store.
+3. **Database API**: authenticated API for project metadata and structured records. The initial implementation uses one JSON workspace snapshot row per user in PostgreSQL, protected by RLS and a revision-checked RPC. A normalized relational model may replace this as collaboration features grow.
 4. **Object storage**: private bucket for attachments. Files are uploaded using short-lived, scoped signed URLs; GitHub is not used as private user storage.
 5. **Sync engine**: local outbox of pending changes, server revisions, conflict detection and retry after reconnect.
 
@@ -72,3 +72,13 @@ The backend must validate every payload, enforce ownership, cap request and uplo
 - Backup export/import works before and after sync, including attachments within configured limits.
 
 Until these tests pass, the feature must be labeled **not enabled**.
+
+## Implemented first-sync behavior
+
+- Email/password signup, login, password reset, sign-out, and password update use Supabase Auth.
+- The browser stores only the project URL, publishable key and Auth session. Service-role/secret keys are rejected by the client and never belong in the browser.
+- `user_workspaces` stores one structured JSON snapshot per user. RLS policies compare `user_id` with `auth.uid()`.
+- `sync_my_workspace` performs insert-at-revision-zero or update-at-expected-revision. If a second device updated the row first, the RPC returns no row; the app stops and reports a conflict.
+- First sync is deliberately explicit: if a cloud row already exists and this browser has no revision baseline, the user must choose Restore cloud or Upload this device.
+- File attachment bytes are excluded from the cloud payload. Existing local file bytes are preserved when restoring into the same browser.
+- The sync action is manual. Background/realtime sync, private object storage and AI provider calls are not part of this release.
