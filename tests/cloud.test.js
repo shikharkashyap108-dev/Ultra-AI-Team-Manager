@@ -64,3 +64,13 @@ test("default AI workers are manual Claude profiles with empty chat URLs", () =>
   assert.ok(workers.every(worker => worker.lastOpenedAt === null));
   assert.deepEqual(workers.map(worker => worker.role), ["Planner", "Developer", "Reviewer", "Finisher"]);
 });
+
+test("backup import downloads a safety export before replacing local workspace", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  const importStart = app.indexOf("async function importBackup");
+  const importEnd = app.indexOf("async function addFiles", importStart);
+  const importBody = app.slice(importStart, importEnd);
+  assert.ok(importStart >= 0 && importEnd > importStart);
+  assert.match(importBody, /await exportBackup\\(\\)/);
+  assert.ok(importBody.indexOf("await exportBackup()") < importBody.indexOf("state.projects=data.projects"));
+});
