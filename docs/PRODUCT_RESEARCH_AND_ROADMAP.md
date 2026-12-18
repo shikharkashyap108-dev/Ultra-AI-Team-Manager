@@ -6,7 +6,7 @@ Last reviewed: 18 December 2026
 
 Ultra AI Team Manager should act as a reliable project workspace and handover cockpit for people who move work between separate AI chats. It should not pretend that labels for Claude chats are connected accounts. A provider integration must use an authorized API and must never attempt to rotate accounts or bypass usage limits.
 
-## Current V4 release (December 18, 2026)
+## Current V5 release (December 18, 2026)
 
 - Multiple local project workspaces with separate tasks, memory, files and handover history.
 - Task status, priority, search, sorting, optional due dates and deletion.
@@ -104,3 +104,8 @@ Automatic sign-in to multiple consumer chat accounts, reading private chat histo
 ## Current test result
 
 GitHub Actions Run #55 passed the JavaScript syntax checks, PWA manifest validation and all 7 Node tests (including publishable-key rejection, cloud sync RLS/revision migration assertions and worker profile defaults). This is not the same as a live Supabase integration test or a full Android end-to-end test; those require the owner's Supabase project and real device/browser testing.
+
+
+## Four-account session test boundary
+
+The app can test profile persistence, HTTPS URL validation and handover prompt composition in automated tests. It cannot verify which provider account is signed in to an external mobile browser/app, force Android to select a particular app, or read a provider's private chat history. Those checks require the owner to test each of the four configured sign-in contexts manually on the phone. See `docs/FOUR_ACCOUNT_SETUP.md`.
