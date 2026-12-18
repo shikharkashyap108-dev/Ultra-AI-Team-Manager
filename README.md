@@ -14,13 +14,15 @@ Mobile-first, offline-first workspace for coordinating AI-assisted tasks and man
 - Save-state indicator and browser storage diagnostics/persistent-storage request.
 - Project memory notes.
 - Local file cabinet using browser storage.
-- JSON export/import backup.
+- JSON export/import backup with input validation.
+- Supabase email/password account UI, password reset and sign-out.
+- Manual cloud workspace sync with row-level ownership policies and revision conflict protection (requires owner setup).
 - Responsive PWA with network-first updates and offline cache fallback.
 - JavaScript and PWA manifest checks in the Pages deployment workflow.
-- No analytics or third-party runtime dependencies.
+- No analytics. Supabase JS is loaded on demand only when account/cloud features are used.
 
-## Cloud Sync status
-Cloud Sync is a design only and is not enabled. Read [Cloud Sync Architecture](docs/CLOUD_SYNC_ARCHITECTURE.md) for the proposed backend, data model, security rules and rollout gates. V2 remains local-first; GitHub Pages does not synchronize private app data across devices.
+## Account and Cloud Sync status
+The account and manual cloud-sync client is implemented, but it is not connected to a backend by default. Each owner must create a Supabase project, run [the SQL migration](supabase/migrations/202612180001_user_workspaces.sql), configure Auth redirect URLs, then enter the Project URL and publishable key inside Account & backup. Follow [Supabase setup](docs/SUPABASE_SETUP.md). The app uses RLS and revision-checked writes. Sync includes projects, tasks, memory, workers and handover history; file attachment bytes remain device-local in this release. Background realtime sync and private file storage are not enabled.
 
 ## Important boundaries
 This app does not sign into Claude, read AI chat histories, call AI models, switch accounts, share usage quotas, or bypass provider limits. File names may be included in a handover prompt, but file contents must still be attached manually in the receiving chat. Workers are labels for chats that the user operates manually. GitHub Pages hosts only the static app; it does not sync private data across devices.
@@ -38,7 +40,10 @@ Projects, tasks, notes, worker settings, handover history and attached files are
 - `styles.css` — responsive UI
 - `app.js` — task, worker, memory and UI logic
 - `db.js` — IndexedDB/localStorage persistence and V1 migration
-- `docs/CLOUD_SYNC_ARCHITECTURE.md` — future secure sync design
+- `cloud.js` — Supabase Auth and revision-safe cloud client
+- `supabase/migrations/202612180001_user_workspaces.sql` — private per-user workspace table, RLS and sync RPC
+- `docs/SUPABASE_SETUP.md` — account and cloud setup instructions
+- `docs/CLOUD_SYNC_ARCHITECTURE.md` — cloud sync architecture and rollout gates
 - `docs/V1_TO_V2_MIGRATION.md` — local data migration notes
 - `manifest.webmanifest` — install metadata
 - `sw.js` — offline cache
@@ -50,3 +55,7 @@ Projects, tasks, notes, worker settings, handover history and attached files are
 - Browser storage is device/browser-specific and may be cleared. Export backups regularly.
 - Cloud Sync, sign-in, shared workspaces, direct AI provider API calls, and automatic chat/account switching are not enabled.
 - Local attachments are still limited to 5 MB per file and stay in the browser. They are not sent with a handover prompt.
+
+
+## Tests
+Run `npm test` to check client-key validation, RLS migration invariants and account-flow wiring. The GitHub Pages workflow runs JavaScript syntax checks, manifest validation and this test suite before deployment.
