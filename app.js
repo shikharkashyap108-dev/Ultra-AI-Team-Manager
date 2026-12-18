@@ -1,5 +1,5 @@
 import {loadWorkspace,saveWorkspace,defaultWorkers,defaultProject} from "./db.js";
-const state={projects:[],currentProjectId:"",projectData:{},workers:defaultWorkers(),filter:"all",view:"home"};
+const state={projects:[],currentProjectId:"",projectData:{},workers:defaultWorkers(),filter:"all",search:"",sort:"updated",view:"home"};
 for(const key of ["tasks","memory","files","history"]){Object.defineProperty(state,key,{get(){const d=this.projectData[this.currentProjectId];return d?.[key]||(d?(d[key]=[]):[])},set(value){if(!this.projectData[this.currentProjectId])this.projectData[this.currentProjectId]={tasks:[],memory:[],files:[],history:[]};this.projectData[this.currentProjectId][key]=value}})}
 const $=s=>document.querySelector(s); const $$=s=>Array.from(document.querySelectorAll(s));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
