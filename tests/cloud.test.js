@@ -29,7 +29,7 @@ test("cloud workspace table has row-level ownership controls", async () => {
   assert.match(sql, /auth\.uid\(\).*user_id|user_id.*auth\.uid\(\)/is);
   assert.match(sql, /grant execute on function public\.sync_my_workspace[\s\S]*to authenticated/i);
   assert.match(sql, /revoke all on function public\.sync_my_workspace[\s\S]*from anon/i);
-  assert.match(sql, /where u\.user_id = auth\.uid\(\)[\s\S]*and u\.revision = p_expected_revision/i);
+  assert.match(sql, /where w\.user_id = auth\.uid\(\)[\s\S]*and w\.revision = p_expected_revision/i);
   assert.doesNotMatch(sql, /grant\s+.*delete\s+on\s+public\.user_workspaces/i);
 });
 
