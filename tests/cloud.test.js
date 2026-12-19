@@ -81,9 +81,14 @@ test("opening a worker chat validates HTTPS and records the last-opened timestam
   const actionEnd = app.indexOf('case"worker-prompt"', actionStart);
   const action = app.slice(actionStart, actionEnd);
   assert.ok(actionStart >= 0 && actionEnd > actionStart);
-  assert.match(action, /new URL\(w\.chatUrl\)/);
-  assert.match(action, /url\.protocol!=="https:"/);
-  assert.match(action, /target="_blank"/);
+  const helperStart = app.indexOf("function openWorkerChatLink");
+  const helperEnd = app.indexOf("async function saveHandover", helperStart);
+  const helper = app.slice(helperStart, helperEnd);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  assert.match(helper, /new URL\(w\?\.chatUrl\|\|""\)/);
+  assert.match(helper, /url\.protocol!=="https:"/);
+  assert.match(helper, /target="_blank"/);
+  assert.match(action, /openWorkerChatLink\(w\)/);
   assert.match(action, /lastOpenedAt:Date\.now\(\)/);
   assert.match(action, /await persist\(\)/);
 });
