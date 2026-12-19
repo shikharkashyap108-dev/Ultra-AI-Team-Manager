@@ -123,3 +123,10 @@ test("handover can save, copy and open its assigned worker chat in one user acti
   assert.match(handover, /sentAt:openChat\?Date\.now\(\):null/);
   assert.match(handover, /lastOpenedAt:Date\.now\(\)/);
 });
+
+test("handover history distinguishes prepared prompts from opened chats", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /h\.sentAt\?"CHAT OPENED · PROMPT COPIED"/);
+  assert.match(app, /h\.responseSummary\?"AI RESPONSE SAVED"/);
+  assert.match(app, /"HANDOVER PREPARED"/);
+});
