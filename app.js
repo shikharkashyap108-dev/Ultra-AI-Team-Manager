@@ -121,10 +121,10 @@ function handoverDialog(t){
  const worker=state.workers.find(w=>w.id===t.workerId);
  const canOpen=(()=>{try{return new URL(worker?.chatUrl||"").protocol==="https:"}catch{return false}})();
  openModal("Prepare handover","CHOOSE PROJECT CONTEXT",'<form id="handover-form"><p class="muted">Select only the memory notes this task needs. File names are listed in the prompt, but attach actual files manually in the AI chat.</p><div class="handover-memory">'+(boxes||'<p class="muted">No saved memory notes.</p>')+'</div><div class="field"><label for="handover-preview">Generated handover prompt</label><textarea id="handover-preview" rows="12" readonly></textarea></div><div class="form-actions"><button type="button" class="secondary" data-action="copy-handover-preview">Copy preview</button><button class="primary" type="submit">Save handover + copy</button>'+(canOpen?'<button class="secondary" type="button" id="handover-open-worker">Save + copy + open worker</button>':'')+'</div></form>');
- const update=()=>{$("#handover-preview").value=buildHandover(t,$("#handover-form [name=memoryIds]:checked").map(x=>x.value))};
+ const update=()=>{$("#handover-preview").value=buildHandover(t,$$("#handover-form [name=memoryIds]:checked").map(x=>x.value))};
  $("#handover-form").addEventListener("change",update);
- $("#handover-form").onsubmit=async e=>{e.preventDefault();const memoryIds=$("#handover-form [name=memoryIds]:checked").map(x=>x.value);await saveHandover(t,memoryIds,false)};
- const openButton=$("#handover-open-worker");if(openButton)openButton.addEventListener("click",async()=>{const memoryIds=$("#handover-form [name=memoryIds]:checked").map(x=>x.value);await saveHandover(t,memoryIds,true)});
+ $("#handover-form").onsubmit=async e=>{e.preventDefault();const memoryIds=$$("#handover-form [name=memoryIds]:checked").map(x=>x.value);await saveHandover(t,memoryIds,false)};
+ const openButton=$("#handover-open-worker");if(openButton)openButton.addEventListener("click",async()=>{const memoryIds=$$("#handover-form [name=memoryIds]:checked").map(x=>x.value);await saveHandover(t,memoryIds,true)});
  update();
 }
 function responseForm(h){
