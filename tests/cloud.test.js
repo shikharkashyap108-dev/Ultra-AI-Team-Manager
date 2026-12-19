@@ -109,9 +109,9 @@ test("AI Workers screen links the Hindi no-API workflow guide", async () => {
 
 test("handover can save, copy and open its assigned worker chat in one user action", async () => {
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
-  assert.match(app, /data-action="handover-open-worker"/);
+  assert.match(app, /id="handover-open-worker"/);
   assert.match(app, /function openWorkerChatLink\(w\)/);
-  assert.match(app, /async function saveHandover\(t,memoryIds,openChat=false\)/);
+  assert.match(app, /async function saveHandover\(t,memoryIds,openChat=false\)/);\n  assert.match(app, /openButton\\.addEventListener\\("click"/);
   const handover = app.slice(app.indexOf("async function saveHandover"), app.indexOf("function responseForm"));
   assert.ok(handover.indexOf("openWorkerChatLink(worker)") < handover.indexOf("await persist()"));
   assert.match(handover, /sentAt:openChat\?Date\.now\(\):null/);
