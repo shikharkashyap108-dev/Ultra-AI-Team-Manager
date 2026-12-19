@@ -96,7 +96,7 @@ test("opening a worker chat validates HTTPS and records the last-opened timestam
 test("worker sign-in context is a reminder and does not claim automatic account switching", async () => {
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
   const guide = await readFile(new URL("../docs/FOUR_ACCOUNT_SETUP.md", import.meta.url), "utf8");
-  assert.match(app, /cannot switch the login session/i);
+  assert.match(app, /cannot switch accounts/i);
   assert.match(guide, /does not identify which account is signed in/i);
   assert.match(guide, /four separate supported login contexts/i);
 });
