@@ -95,3 +95,13 @@ test("worker sign-in context is a reminder and does not claim automatic account 
   assert.match(guide, /does not identify which account is signed in/i);
   assert.match(guide, /four separate supported login contexts/i);
 });
+
+
+test("AI Workers screen links the Hindi no-API workflow guide", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const guide = await readFile(new URL("../docs/NO_API_MODE_HI.md", import.meta.url), "utf8");
+  assert.match(html, /NO_API_MODE_HI\\.md/);
+  assert.match(guide, /बिना API के इस्तेमाल/);
+  assert.match(guide, /manual copy\\/paste handover/);
+  assert.match(guide, /usage limits/);
+});

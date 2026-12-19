@@ -9,6 +9,7 @@ Mobile-first, offline-first workspace for coordinating AI-assisted tasks and man
 - Task board: backlog, in progress, blocked, done.
 - Four configurable AI worker profiles (default Claude Account 1–4), provider choice, HTTPS chat URL and Open chat action.
 - Handover prompt builder with selectable project memory, due date and project-file name context.
+- Hindi no-API workflow guide linked directly from the AI Workers screen.
 - Save returned AI response summaries inside handover history.
 - Task search, sorting by update/due date/priority, due dates and delete controls.
 - Save-state indicator and browser storage diagnostics/persistent-storage request.
