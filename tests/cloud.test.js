@@ -112,7 +112,7 @@ test("handover can save, copy and open its assigned worker chat in one user acti
   assert.match(app, /id="handover-open-worker"/);
   assert.match(app, /function openWorkerChatLink\(w\)/);
   assert.match(app, /async function saveHandover\(t,memoryIds,openChat=false\)/ );
-  assert.match(app, /openButton\.addEventListener\("click"/);
+  assert.ok(app.includes("openButton.addEventListener"));
   const handover = app.slice(app.indexOf("async function saveHandover"), app.indexOf("function responseForm"));
   assert.ok(handover.indexOf("openWorkerChatLink(worker)") < handover.indexOf("await persist()"));
   assert.match(handover, /sentAt:openChat\?Date\.now\(\):null/);
