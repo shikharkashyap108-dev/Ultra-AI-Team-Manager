@@ -130,3 +130,15 @@ test("handover history distinguishes prepared prompts from opened chats", async 
   assert.match(app, /h\.responseSummary\?"AI RESPONSE SAVED"/);
   assert.match(app, /"HANDOVER PREPARED"/);
 });
+
+test("worker setup gives provider sign-in links and explains separate sessions", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /function providerLoginUrl\(provider\)/);
+  assert.match(app, /https:\/\/claude\.ai\/new/);
+  assert.match(app, /https:\/\/chatgpt\.com\//);
+  assert.match(app, /https:\/\/gemini\.google\.com\/app/);
+  assert.match(app, /https:\/\/copilot\.microsoft\.com\//);
+  assert.match(app, /worker-login-link/);
+  assert.match(app, /The Manager never asks for or stores your password/);
+  assert.match(app, /separate tabs in one browser usually share the same login/);
+});

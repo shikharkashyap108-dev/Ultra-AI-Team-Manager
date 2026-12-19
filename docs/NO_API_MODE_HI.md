@@ -13,6 +13,20 @@
 
 **महत्वपूर्ण:** केवल चार slots बनाने से चार अलग लॉगिन नहीं बनते। हर अकाउंट को अलग समर्थित app/browser context में पहले से लॉगिन करना होगा। Chrome के अलग tabs सामान्यतः एक ही login session साझा करते हैं। Manager Android को मजबूर नहीं कर सकता कि वह किसी खास app या account में ही खोले। हर slot को अलग-अलग खोलकर खुद जाँचें।
 
+
+### Provider sign-in links
+
+Open the matching official service, sign in there, and then return to the worker form:
+
+- Claude: https://claude.ai/new
+- ChatGPT: https://chatgpt.com/
+- Gemini: https://gemini.google.com/app
+- Microsoft Copilot: https://copilot.microsoft.com/
+
+After login, open a new chat and copy that chat page's HTTPS URL into the worker's **Chat URL** field. The provider link is only for signing in; the saved Chat URL is what the Manager opens later. Never enter your password or OTP in the Manager.
+
+**Example four-slot setup:** Slot 1 = Claude account 1 in Claude app; Slot 2 = ChatGPT account 1 in Chrome; Slot 3 = Gemini account 1 in Firefox; Slot 4 = Claude account 2 in Brave. You can choose different providers or accounts. The browser/app contexts must actually hold the intended logins. If two slots use the same browser session, both may open the same signed-in account.
+
 ## काम को एक AI से दूसरे AI तक भेजें
 
 1. **Tasks** में नया task बनाएँ। काम, अपेक्षित परिणाम और जिम्मेदार worker लिखें।
